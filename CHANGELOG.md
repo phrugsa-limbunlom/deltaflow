@@ -7,6 +7,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Beckmann Transport Models (Cheuk-Kit et al., 2026, arXiv:2608.01692):
+  autonomous-flow sampling and direct endpoint-map learning, reusing
+  `TimeUnconditionedFlowMatchingLoss` and `TimeBlindVelocityField` for the
+  autonomous field. Ships `deltaflow.losses.BeckmannMapLoss` (the Eq. 21
+  stop-gradient JVP objective with a configurable boundary penalty),
+  `deltaflow.interpolants.SelfStoppingInterpolant` (Appendix G, path velocity
+  vanishes at the data), `deltaflow.solvers.AutonomousFlowSolver` (bounded
+  integration of `dx/dt = b(x)` with per-sample `stop_tol` / `stop_fn`
+  stopping) and `deltaflow.solvers.EndpointMapSolver` (one-step and iterated
+  map inference), both returning optional `EndpointSampleInfo` diagnostics.
+  New **Beckmann Transport Models** guide (including the comparison with
+  Equilibrium Matching) and `examples/10-sampling/03-beckmann-transport`.
+
 - `deltaflow.losses.TimeUnconditionedFlowMatchingLoss` and
   `deltaflow.models.TimeBlindVelocityField`: time-blind flow matching
   (arXiv:2605.08344), where the model never receives the interpolation time.

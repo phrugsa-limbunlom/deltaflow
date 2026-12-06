@@ -54,7 +54,7 @@ The common interface for training objectives (flow matching, delta alignment).
 
 ## Key composition patterns
 
-Three patterns are best understood by reading across modules:
+Four patterns are best understood by reading across modules:
 
 - **`PosteriorSolver` wraps a base solver.** Instead of re-implementing
   integration, it hooks a likelihood gradient into each `step()` call. See
@@ -62,6 +62,12 @@ Three patterns are best understood by reading across modules:
 - **`DeltaAlignmentLoss` consumes per-level feature dicts** and a
   `MultiScaleProjector`, operating on $\Delta h = h_\text{cond} -
   h_\text{uncond}$. See [Delta Alignment](../guides/delta-alignment.md).
+- **Autonomous fields and maps drop `t`.** `EquilibriumSolver`,
+  `AutonomousFlowSolver`, and `EndpointMapSolver` call `model(x, **cond)` with
+  no time argument and stop on a step budget rather than a fixed `[0, 1]`
+  interval. `TimeBlindVelocityField` accepts and ignores `t`, so one field
+  works with both these and the time-based solvers. See
+  [Beckmann Transport Models](../guides/beckmann-transport.md).
 - **`trainer.train` is framework-light.** Mixed precision, grad accumulation,
   checkpoint/resume, EMA, and pluggable coupling in a plain loop. See
   [Training](../guides/training.md).

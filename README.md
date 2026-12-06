@@ -91,6 +91,7 @@ The path decides how noise becomes data. Every path returns the interpolated sta
 | `OTInterpolant` | the linear path applied after a mini-batch OT re-ordering of $x_0$ |
 | `SchrodingerBridgeInterpolant` | entropic Schrödinger-bridge path, a Brownian bridge $x_t = (1-t)x_0 + t x_1 + \sigma\sqrt{t(1-t)}\,z$ around the straight line, diffusivity $\sigma$ |
 | `EquilibriumInterpolant` | the noise-to-data path for Equilibrium Matching, with a time-invariant gradient target |
+| `SelfStoppingInterpolant` | straight path with a $C^1$ linear-then-quadratic clock, $\dot I_1 = 0$, so a Beckmann autonomous drift vanishes on the data |
 
 ### Couplings (`deltaflow.trainer`)
 
@@ -112,6 +113,7 @@ The coupling decides which noise becomes which datum. Straighter pairings mean s
 | `ConditionalFlowMatchingLoss` | regress $v_\theta(x_t, t)$ onto the path's conditional velocity $u_t$ |
 | `TimeUnconditionedFlowMatchingLoss` | time-blind flow matching, regress $v_\theta(x_t)$ with no time input; time is recoverable from $x_t$ for high-dimensional data |
 | `EquilibriumMatchingLoss` | learn a time-invariant gradient field whose equilibria are the data |
+| `BeckmannMapLoss` | learn the Beckmann endpoint map $T$ directly, a stop-gradient JVP target $\mathrm{sg}(T + DT\,\dot I_s)$ plus a boundary penalty $\lambda \lVert T(x_1) - x_1 \rVert^2$ |
 | `DeltaAlignmentLoss` | align the guidance-difference feature $\Delta h = h_\text{cond} - h_\text{uncond}$ across two views, an anatomy-cancelling representation loss |
 | `SignedReplayFlowMatchingLoss` | flow matching on verifier-accepted samples minus $\alpha_t$ times flow matching on rejected ones, accept to attract and reject to repel |
 
@@ -122,6 +124,8 @@ The coupling decides which noise becomes which datum. Straighter pairings mean s
 | `EulerSolver` | first-order explicit Euler integration of the flow ODE |
 | `HeunSolver` | second-order Heun integration, more accurate at low step counts |
 | `EquilibriumSolver` | gradient descent (optionally with Nesterov momentum) on a learned equilibrium landscape |
+| `AutonomousFlowSolver` | follow an autonomous drift $\dot X = b(X)$ toward its endpoint with a step budget and per-sample stopping |
+| `EndpointMapSolver` | one-step (or iterated) generation with a learned endpoint map |
 | `PosteriorSolver` | wraps any base solver and injects a measurement-likelihood gradient per step |
 
 ### Inverse problems (`deltaflow.inverse`)
@@ -356,7 +360,7 @@ The [`examples/`](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examp
 | Tier | Learn to |
 |---|---|
 | [`00-foundations/`](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/00-foundations) | work with interpolants and the linear probability path |
-| [`10-sampling/`](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/10-sampling) | integrate a learned field with the Euler and Heun solvers |
+| [`10-sampling/`](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/10-sampling) | integrate a learned field with the Euler and Heun solvers, and sample Beckmann transport flows and one-step maps |
 | [`20-training/`](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/20-training) | fit a field with flow matching, OT coupling, and delta alignment, and expand it with ActFlow |
 | [`90-showcase/`](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/90-showcase) | study end-to-end demos and the visualizations above, including the [Schrödinger-bridge path and trained sampler](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/90-showcase/05-schrodinger-bridge-viz), the [four-algorithm comparison](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/90-showcase/06-algorithm-comparison), [landmark detection as conditional flow](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/90-showcase/07-landmark-detection), and [guidance-aligned representation pretraining](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/90-showcase/08-guidance-alignment-pretraining) |
 
