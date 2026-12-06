@@ -8,7 +8,7 @@ read, run, and modified in one sitting.
 | Tier | Focus |
 |---|---|
 | `00-foundations/` | Core primitives in isolation (the linear interpolant) |
-| `10-sampling/` | ODE sampling from a learned field (Euler flow) |
+| `10-sampling/` | ODE sampling from a learned field (Euler flow, Beckmann transport) |
 | `20-training/` | Flow-matching, delta-alignment, and active flow expansion training runs |
 | `30-inverse/` | Posterior sampling for inverse problems |
 | `90-showcase/` | End-to-end demos and visualizations |
@@ -86,6 +86,43 @@ What to notice.
   (see OT coupling) allow fewer steps.
 - The printed sample mean and std should land near the target's, a quick
   numerical check that the field learned the right transport.
+
+---
+
+## 10 sampling, Beckmann transport models
+
+[`examples/10-sampling/03-beckmann-transport/main.py`](https://github.com/phrugsa-limbunlom/deltaflow/blob/main/examples/10-sampling/03-beckmann-transport/main.py)
+
+Samples a 5-atom 2D target with weights $(0.30, 0.30, 0.15, 0.15, 0.10)$
+three ways, following
+[arXiv:2608.01692](https://arxiv.org/abs/2608.01692) (see the
+[Beckmann Transport Models](guides/beckmann-transport.md) guide).
+
+```python
+path = SelfStoppingInterpolant(breakpoint=0.5)
+
+# autonomous flow: plain time-blind FM, then follow b(x) until |b| is small
+b = TimeBlindVelocityField(mlp())
+fit(b, TimeUnconditionedFlowMatchingLoss(interpolant=path), steps=3000)
+x, info = AutonomousFlowSolver(b, dt=0.05, method="heun").sample(
+    x0, n_steps=300, stop_tol=0.05, return_info=True)
+
+# direct endpoint map: stop-gradient JVP target + boundary penalty
+fit(T, BeckmannMapLoss(interpolant=path, boundary_weight=1.0), steps=3000)
+x_1nfe = EndpointMapSolver(T).sample(x0)
+x_3nfe = EndpointMapSolver(T).sample(x0, n_iters=3)
+```
+
+What to notice.
+
+- The printed mass per atom. An EqM baseline with the paper's schedule
+  $c(\gamma) = (1-\gamma)^{0.8}$ inflates the large atoms and shrinks the
+  smallest one, while the BTM flow and map stay closer to the target weights.
+- `info.stopped` and `info.n_evals`. The self-stopping path makes the drift
+  vanish at the atoms, so the RMS threshold freezes samples well inside the
+  step budget.
+- One map evaluation lands near the atoms; three iterations tighten the
+  clusters. That is an empirical effect for this run, not a guarantee.
 
 ---
 

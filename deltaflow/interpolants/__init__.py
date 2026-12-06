@@ -6,6 +6,7 @@ from .equilibrium import EquilibriumInterpolant
 from .linear import LinearInterpolant
 from .ot import OTInterpolant
 from .schrodinger_bridge import SchrodingerBridgeInterpolant
+from .self_stopping import SelfStoppingInterpolant
 from .variance_preserving import VariancePreservingInterpolant
 
 __all__ = [
@@ -15,5 +16,6 @@ __all__ = [
     "LinearInterpolant",
     "OTInterpolant",
     "SchrodingerBridgeInterpolant",
+    "SelfStoppingInterpolant",
     "VariancePreservingInterpolant",
 ]
