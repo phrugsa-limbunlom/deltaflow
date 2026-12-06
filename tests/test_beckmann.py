@@ -111,10 +111,10 @@ def test_self_stopping_interpolant_is_c1_and_stops():
     assert d_alpha[3] == 0
 
     x0, x1 = torch.randn(5, 3), torch.randn(5, 3)
-    t = torch.rand(5, dtype=torch.float64)
+    s = torch.rand(5, dtype=torch.float64)
     h = 1e-6
-    xp, v = interp.interpolate(x1.double(), t, x0=x0.double())
-    xq, _ = interp.interpolate(x1.double(), t + h, x0=x0.double())
+    xp, v = interp.interpolate(x1.double(), s, x0=x0.double())
+    xq, _ = interp.interpolate(x1.double(), s + h, x0=x0.double())
     assert torch.allclose((xq - xp) / h, v, atol=1e-4)
     with pytest.raises(ValueError):
         SelfStoppingInterpolant(breakpoint=1.0)

@@ -42,6 +42,10 @@ class SelfStoppingInterpolant(BaseInterpolant):
         Cheuk-Kit et al., "Beckmann Transport Models: From Autonomous Flows to
         One-Step Maps" (2026), https://arxiv.org/abs/2608.01692.
 
+    **Notation.** Following the paper, \(s\) is the path parameter and \(t\) is
+    reserved for the autonomous ODE time, so `interpolate` names its second
+    argument ``s`` (as `EquilibriumInterpolant` names it ``gamma``).
+
     Args:
         breakpoint: \(s_c \in (0, 1)\). As \(s_c \to 1\) the path approaches
             `LinearInterpolant`, as \(s_c \to 0\) the quadratic schedule.
@@ -61,15 +65,22 @@ class SelfStoppingInterpolant(BaseInterpolant):
         return alpha, d_alpha
 
     def interpolate(
-        self, x1: torch.Tensor, t: torch.Tensor, x0: Optional[torch.Tensor] = None
+        self, x1: torch.Tensor, s: torch.Tensor, x0: Optional[torch.Tensor] = None
     ) -> Tuple[torch.Tensor, torch.Tensor]:
+        r"""Return \((I_s, \dot I_s)\) for path parameters ``s`` of shape ``(B,)``.
+
+        ``s`` fills the `BaseInterpolant` time slot but is the BTM path
+        parameter, \(0\) at noise and \(1\) at data. It is not the autonomous
+        sampling time \(t \in [0, \infty)\) of \(\dot X_t = b(X_t)\) used by
+        `AutonomousFlowSolver`, which never sees ``s``.
+        """
         if x0 is None:
             x0 = torch.randn_like(x1)
-        alpha, d_alpha = self.alpha(t)
+        alpha, d_alpha = self.alpha(s)
         alpha, d_alpha = broadcast_time(alpha, x1), broadcast_time(d_alpha, x1)
-        x_t = alpha * x0 + (1 - alpha) * x1
+        x_s = alpha * x0 + (1 - alpha) * x1
         target_v = d_alpha * (x0 - x1)
-        return x_t, target_v
+        return x_s, target_v
 
 
 __all__ = ["SelfStoppingInterpolant"]
