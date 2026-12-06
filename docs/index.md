@@ -1,15 +1,14 @@
 # DeltaFlow
 
-DeltaFlow provides composable PyTorch primitives for generative modelling in
-**data-scarce domains** such as medical imaging, with a focus on
-*representation learning* and *studying the underlying data distribution* (not
-just sample synthesis).
+DeltaFlow provides composable PyTorch primitives for **flow-based generative
+modelling**: train, sample, and repurpose continuous-time flows on any tensor
+data, from toy distributions to images and latents.
 
 <div class="grid cards" markdown>
 
 - :material-rocket-launch: **[Getting Started](getting-started/installation.md)**
 
-    Install DeltaFlow and fit your first flow-matching model in a few lines.
+    Install DeltaFlow and fit a first flow-matching model in a few lines.
 
 - :material-book-open-variant: **[Guides](guides/flow-matching.md)**
 
@@ -33,15 +32,51 @@ just sample synthesis).
 
 ## What is DeltaFlow?
 
+DeltaFlow is a modular PyTorch library for **flow-based generative modelling**.
+It provides composable building blocks to train, sample, and repurpose
+continuous-time flows on any data that can be represented as a tensor. A
+probability path, a coupling, a loss, or a solver can be swapped without
+rewriting the rest of the pipeline.
+
+It covers:
+
+- **Probability paths** (`interpolants`): linear, variance-preserving,
+  optimal-transport, Schrödinger bridge, and equilibrium interpolants.
+- **Training objectives** (`losses`): conditional flow matching,
+  time-unconditioned flow matching, equilibrium matching, signed replay, and
+  delta alignment.
+- **Couplings and training** (`trainer`): independent and mini-batch OT
+  pairing of noise and data, and a training loop with mixed precision,
+  gradient accumulation, EMA, checkpointing, and streaming data loaders.
+- **Samplers** (`solvers`): Euler and Heun ODE integrators, gradient-descent
+  equilibrium sampling, and posterior sampling.
+- **Models** (`models`): wrappers that turn any backbone into a velocity field
+  (time-conditioned or time-blind), a DiT with adaLN-Zero conditioning and
+  **classifier-free guidance**, EMA, and projector heads for representation
+  learning.
+- **Inverse problems** (`inverse`): forward operators, likelihoods, and Tweedie
+  estimates for training-free posterior sampling with a pretrained flow.
+- **Generative design** (`expansion`): Active Flow Expansion, which grows the
+  set of samples a flow can generate toward what an external verifier accepts.
+- **Utilities** (`utils`): numerical-stability helpers, batch OT permutation,
+  and image I/O.
+
+Everything above is domain-agnostic. Domain-specific code is kept at the edges
+(`datasets`, `examples`). As a worked example, the repository includes 2D
+radiography pipelines (chest X-ray, cephalometric, and hand radiographs) for
+data-scarce generative pretraining and landmark detection.
+
+### The core idea
+
 DeltaFlow is built on a single idea, a **delta** (the change carried from one
 distribution to another) and the **flow** that realises it.
 
 - **Δ, the change between two things.** The learning signal is a *displacement*
-  \(\Delta = x_1 - x_0\), the straight-line velocity carrying a source sample
-  \(x_0\) (noise) to a data sample \(x_1\). Regressing a velocity field onto
-  \(\Delta\) is exactly the flow-matching objective (Lipman et al., 2023).
-- **Flow, integrating the change.** A learned field \(v_\theta(x, t)\) is
-  integrated as an ODE \(dx/dt = v_\theta(x, t)\), transporting the *whole*
+  $\Delta = x_1 - x_0$, the straight-line velocity carrying a source sample
+  $x_0$ (noise) to a data sample $x_1$. Regressing a velocity field onto
+  $\Delta$ is exactly the flow-matching objective (Lipman et al., 2023).
+- **Flow, integrating the change.** A learned field $v_\theta(x, t)$ is
+  integrated as an ODE $dx/dt = v_\theta(x, t)$, transporting the *whole*
   source distribution onto the data distribution.
 - **Straighter Δ via optimal transport.** **Mini-batch optimal-transport
   coupling** solves the discrete Kantorovich assignment on each batch, the
@@ -52,18 +87,14 @@ distribution to another) and the **flow** that realises it.
 
 The *same difference principle* also drives an optional representation-learning
 loss, **delta alignment**, which aligns the guidance-difference feature
-\(\Delta h = h_\text{cond} - h_\text{uncond}\) for generative pretraining in
+$\Delta h = h_\text{cond} - h_\text{uncond}$ for generative pretraining in
 data-scarce domains.
-
-The library targets 2D radiography (chest X-ray, cephalometric, and hand
-radiographs), but the core primitives (`interpolants`, `solvers`, `losses`,
-`models.projector`) are domain-agnostic.
 
 ## Visualizing the algorithm
 
-Flow matching learns a time-conditioned velocity field \(v(x, t)\) that
-transports a simple source density (Gaussian noise, \(t=0\)) onto the data
-distribution (\(t=1\)). The panels below come from the
+Flow matching learns a time-conditioned velocity field $v(x, t)$ that
+transports a simple source density (Gaussian noise, $t=0$) onto the data
+distribution ($t=1$). The panels below come from the
 [sampling-flow example](examples.md).
 
 ![Sampling snapshots from noise to data](assets/sampling-flow/snapshots.png)
@@ -89,17 +120,17 @@ The *same* training loop, loss, and solver are reused across all of them.
 
 | Interpolant | Path |
 |---|---|
-| `LinearInterpolant` | straight-line rectified-flow path, \(x_t = (1-t)x_0 + t x_1\) |
-| `VariancePreservingInterpolant` | trigonometric diffusion path, \(\alpha_t = \sin(\tfrac{\pi}{2}t)\), \(\sigma_t = \cos(\tfrac{\pi}{2}t)\) |
-| `OTInterpolant` | the linear path applied after a mini-batch OT re-ordering of \(x_0\) |
-| `SchrodingerBridgeInterpolant` | entropic Schrödinger-bridge path, a Brownian bridge \(x_t = (1-t)x_0 + t x_1 + \sigma\sqrt{t(1-t)}\,z\) around the straight line, diffusivity \(\sigma\) |
+| `LinearInterpolant` | straight-line rectified-flow path, $x_t = (1-t)x_0 + t x_1$ |
+| `VariancePreservingInterpolant` | trigonometric diffusion path, $\alpha_t = \sin(\tfrac{\pi}{2}t)$, $\sigma_t = \cos(\tfrac{\pi}{2}t)$ |
+| `OTInterpolant` | the linear path applied after a mini-batch OT re-ordering of $x_0$ |
+| `SchrodingerBridgeInterpolant` | entropic Schrödinger-bridge path, a Brownian bridge $x_t = (1-t)x_0 + t x_1 + \sigma\sqrt{t(1-t)}\,z$ around the straight line, diffusivity $\sigma$ |
 
 ### Schrödinger bridge
 
 The dynamic Schrödinger bridge between noise and data, conditioned on an
 endpoint pair, is a Brownian bridge around the straight-line path. Regressing
 onto its conditional velocity trains a stochastic interpolant that recovers the
-entropic optimal-transport bridge as the coupling of \((x_0, x_1)\) approaches
+entropic optimal-transport bridge as the coupling of $(x_0, x_1)$ approaches
 the true OT plan. Pairing endpoints with `OTCoupling` (rather than drawing them
 independently) is what makes this approximation tight in practice
 ([De Bortoli et al., 2021](https://arxiv.org/abs/2106.01357) and
@@ -140,5 +171,5 @@ Reproduce these figures from the
 
 ## Citation
 
-If you use DeltaFlow in your research, please cite it (see
+If DeltaFlow is used in published research, please cite it (see
 [`CITATION.cff`](https://github.com/phrugsa-limbunlom/deltaflow/blob/main/CITATION.cff)).
