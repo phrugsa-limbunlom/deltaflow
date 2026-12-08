@@ -9,7 +9,7 @@ read, run, and modified in one sitting.
 |---|---|
 | `00-foundations/` | Core primitives in isolation (the linear interpolant) |
 | `10-sampling/` | ODE sampling from a learned field (Euler flow, Beckmann transport) |
-| `20-training/` | Flow-matching, delta-alignment, and active flow expansion training runs |
+| `20-training/` | Flow-matching, delta-alignment, active flow expansion, and drifting model training runs |
 | `30-inverse/` | Posterior sampling for inverse problems |
 | `90-showcase/` | End-to-end demos and visualizations |
 
@@ -259,6 +259,40 @@ What to notice.
   code path it uses for inverse problems.
 
 See [Active Flow Expansion](guides/active-flow-expansion.md) for the algorithm.
+
+---
+
+## 20 training, drifting models
+
+[`examples/20-training/05-drifting-model/main.py`](https://github.com/phrugsa-limbunlom/deltaflow/blob/main/examples/20-training/05-drifting-model/main.py)
+
+Trains a one-step generator on a 5-mode 2D target with weights
+$(0.30, 0.30, 0.15, 0.15, 0.10)$, following
+[arXiv:2602.04770](https://arxiv.org/abs/2602.04770) (see the
+[Drifting Models](guides/drifting-models.md) guide). The generator starts
+collapsed at the origin. A second run adds class labels and guidance.
+
+```python
+gen = mlp(2)                                   # noise -> sample
+loss = DriftingLoss()(gen, x1)                 # mse(x, sg(x + V))
+x = EndpointMapSolver(gen).sample(torch.randn(4000, 2))   # one NFE
+
+# per-class drift, real samples of any class as guidance negatives
+loss_fn = DriftingLoss(group_key="y")
+loss = loss_fn(cond_gen, x1, y=labels, unconditional=x_any, guidance=0.5)
+```
+
+What to notice.
+
+- The printed mass per mode tracks the target weights and the median distance
+  to the nearest mode approaches the data's. Repulsion from the other
+  generated samples spreads the collapsed start over all modes.
+- The normalised training loss does not decrease, because each drift is
+  rescaled to unit RMS. The `raw drift` column (an unnormalised loss under
+  `torch.no_grad()`) is the one to watch.
+- With guidance ($\gamma = 0.5$, $\alpha = 2$) each class sits slightly
+  tighter around its own mode. The modes are well separated here, so the
+  effect is small.
 
 ---
 

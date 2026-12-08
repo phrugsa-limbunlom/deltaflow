@@ -114,6 +114,7 @@ The coupling decides which noise becomes which datum. Straighter pairings mean s
 | `TimeUnconditionedFlowMatchingLoss` | time-blind flow matching, regress $v_\theta(x_t)$ with no time input; time is recoverable from $x_t$ for high-dimensional data |
 | `EquilibriumMatchingLoss` | learn a time-invariant gradient field whose equilibria are the data |
 | `BeckmannMapLoss` | learn the Beckmann endpoint map $T$ directly, a stop-gradient JVP target $\mathrm{sg}(T + DT\,\dot I_s)$ plus a boundary penalty $\lambda \lVert T(x_1) - x_1 \rVert^2$ |
+| `DriftingLoss` | train a one-step generator $x = f_\theta(\epsilon)$ by regressing onto $\mathrm{sg}(x + V_{p,q}(x))$, a kernel drift that attracts to data and repels from generated samples and vanishes at $q = p$ |
 | `DeltaAlignmentLoss` | align the guidance-difference feature $\Delta h = h_\text{cond} - h_\text{uncond}$ across two views, an anatomy-cancelling representation loss |
 | `SignedReplayFlowMatchingLoss` | flow matching on verifier-accepted samples minus $\alpha_t$ times flow matching on rejected ones, accept to attract and reject to repel |
 
@@ -361,7 +362,7 @@ The [`examples/`](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examp
 |---|---|
 | [`00-foundations/`](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/00-foundations) | work with interpolants and the linear probability path |
 | [`10-sampling/`](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/10-sampling) | integrate a learned field with the Euler and Heun solvers, and sample Beckmann transport flows and one-step maps |
-| [`20-training/`](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/20-training) | fit a field with flow matching, OT coupling, and delta alignment, and expand it with ActFlow |
+| [`20-training/`](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/20-training) | fit a field with flow matching, OT coupling, and delta alignment, expand it with ActFlow, and train a one-step drifting generator |
 | [`90-showcase/`](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/90-showcase) | study end-to-end demos and the visualizations above, including the [Schrödinger-bridge path and trained sampler](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/90-showcase/05-schrodinger-bridge-viz), the [four-algorithm comparison](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/90-showcase/06-algorithm-comparison), [landmark detection as conditional flow](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/90-showcase/07-landmark-detection), and [guidance-aligned representation pretraining](https://github.com/phrugsa-limbunlom/deltaflow/tree/main/examples/90-showcase/08-guidance-alignment-pretraining) |
 
 ## Development
