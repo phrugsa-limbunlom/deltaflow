@@ -1,7 +1,7 @@
 # Drifting Models
 
 Drifting Models train a **one-step generator** $x = f_\theta(\epsilon)$ whose
-pushforward $q_\theta = f_{\theta\#} p_\text{prior}$ evolves toward the data
+pushforward $q_\theta = f_{\theta\sharp} p_\text{prior}$ evolves toward the data
 during training, rather than at inference time. A kernel **drifting field**
 $V_{p,q}(x)$ says where each generated sample should move, and it vanishes
 when $q = p$. This page follows M. Deng, H. Li, T. Li, Y. Du and K. He,
