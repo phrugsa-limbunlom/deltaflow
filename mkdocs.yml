@@ -60,6 +60,7 @@ nav:
       - Active Flow Expansion: guides/active-flow-expansion.md
       - Time-Unconditioned Flow Matching: guides/time-unconditioned-fm.md
       - Beckmann Transport Models: guides/beckmann-transport.md
+      - Drifting Models: guides/drifting-models.md
   - Concepts:
       - Architecture: concepts/architecture.md
       - DiT Walkthrough: concepts/dit.md

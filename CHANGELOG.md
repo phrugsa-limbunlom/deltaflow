@@ -7,6 +7,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Drifting Models (Deng et al., 2026, arXiv:2602.04770): one-step generators
+  trained by a kernel drifting field. Ships `deltaflow.losses.drifting_field`
+  (the batched, anti-symmetric Alg. 2 estimator with per-pair log-weights for
+  self-exclusion and reweighting) and `deltaflow.losses.DriftingLoss` (the
+  Eq. 6 stop-gradient regression with multi-temperature drifts, the Appendix
+  A.6 feature and drift normalisation, optional `feature_fn` features with
+  per-location maps, per-class drift via `group_key`, and training-time
+  guidance with unconditional negatives). Sampling reuses `EndpointMapSolver`.
+  New **Drifting Models** guide (including the comparison with
+  `BeckmannMapLoss`) and `examples/20-training/05-drifting-model`.
+
 - Beckmann Transport Models (Cheuk-Kit et al., 2026, arXiv:2608.01692):
   autonomous-flow sampling and direct endpoint-map learning, reusing
   `TimeUnconditionedFlowMatchingLoss` and `TimeBlindVelocityField` for the

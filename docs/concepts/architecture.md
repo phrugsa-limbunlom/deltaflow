@@ -67,7 +67,9 @@ Four patterns are best understood by reading across modules:
   no time argument and stop on a step budget rather than a fixed `[0, 1]`
   interval. `TimeBlindVelocityField` accepts and ignores `t`, so one field
   works with both these and the time-based solvers. See
-  [Beckmann Transport Models](../guides/beckmann-transport.md).
+  [Beckmann Transport Models](../guides/beckmann-transport.md). One-step
+  generators trained with `DriftingLoss` take noise only and sample through
+  the same `EndpointMapSolver`. See [Drifting Models](../guides/drifting-models.md).
 - **`trainer.train` is framework-light.** Mixed precision, grad accumulation,
   checkpoint/resume, EMA, and pluggable coupling in a plain loop. See
   [Training](../guides/training.md).
